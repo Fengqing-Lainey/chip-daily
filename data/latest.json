@@ -1,17 +1,19 @@
 {
-  "updated_at": "2026-12-07T23:03+08:00",
-  "status": "国家医保局两栏目试运行：官方文章清单校验（不是自动发现全部新增政策）",
+  "updated_at": "2026-12-07T23:16+08:00",
+  "status": "NHSA自动发现实验版：搜索订阅发现 + 官网原文核验；非完整政策监测",
   "sources": [
     {
       "name": "国家医保局·政策法规",
       "status": "ok",
       "candidates": 1,
+      "official_checked": 1,
       "errors": []
     },
     {
       "name": "国家医保局·通知公告",
       "status": "ok",
       "candidates": 1,
+      "official_checked": 1,
       "errors": []
     }
   ],
@@ -23,8 +25,9 @@
       "url": "https://www.nhsa.gov.cn/art/2026/11/14/art_53_23387.html",
       "published_date": "2026-11-14",
       "verified": true,
-      "verification_scope": "官方文章链接可访问且正文包含标题关键词；未验证全部政策条款",
-      "analysis": "待阅读全文后形成政策解读",
+      "verification_scope": "仅核验官网页面与标题关键词，未核实政策全部条款",
+      "discovery": "已知基准文章",
+      "analysis": "待阅读全文后解读",
       "score": 0
     },
     {
@@ -34,8 +37,9 @@
       "url": "https://www.nhsa.gov.cn/art/2026/5/31/art_109_20816.html",
       "published_date": "2026-05-31",
       "verified": true,
-      "verification_scope": "官方文章链接可访问且正文包含标题关键词；未验证全部政策条款",
-      "analysis": "待阅读全文后形成政策解读",
+      "verification_scope": "仅核验官网页面与标题关键词，未核实政策全部条款",
+      "discovery": "已知基准文章",
+      "analysis": "待阅读全文后解读",
       "score": 0
     }
   ]
