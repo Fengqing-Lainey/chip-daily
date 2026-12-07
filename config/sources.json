@@ -1,0 +1,9 @@
+[
+ {"id":"nhsa_policy","name":"国家医保局·政策法规","agency":"NHSA","url":"https://www.nhsa.gov.cn/col/col104/index.html","kind":"html","enabled":true},
+ {"id":"nhsa_notice","name":"国家医保局·通知公告","agency":"NHSA","url":"https://www.nhsa.gov.cn/col/col109/index.html","kind":"html","enabled":true},
+ {"id":"nhc_policy","name":"国家卫健委·规范性文件","agency":"NHC","url":"https://www.nhc.gov.cn/wjw/gfxwjj/list.shtml","kind":"html","enabled":true},
+ {"id":"nhc_drug","name":"国家卫健委·医政政策","agency":"NHC","url":"https://www.nhc.gov.cn/yzygj/c100068/new_list.shtml","kind":"html","enabled":true},
+ {"id":"nmpa","name":"国家药监局","agency":"NMPA","url":"https://www.nmpa.gov.cn/index.html","kind":"html","enabled":true},
+ {"id":"local_placeholder","name":"地方医保与招采（待添加省级网址）","agency":"LOCAL","url":"","kind":"html","enabled":false},
+ {"id":"wechat_placeholder","name":"微信公众号（需授权RSS或人工提交文章链接）","agency":"WECHAT","url":"","kind":"manual","enabled":false}
+]

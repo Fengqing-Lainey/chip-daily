@@ -1,0 +1,11 @@
+{
+ "lookback_days":7,
+ "max_per_agency":1,
+ "keywords_high":["医保药品目录","谈判","续约","医保支付","双通道","创新药","基药","基本药物","招标采购","挂网","价格治理","集采","药品配备","药品注册","上市批准"],
+ "keywords_medium":["药品","医疗机构","支付方式","DRG","DIP","药事","商业健康保险","罕见病"],
+ "exclude_keywords":["招聘","节日慰问","会议照片","领导调研"],
+ "commentary_framework":["政策原文明确规定了什么？","与既有规则相比改变了什么？","生效时间、适用地域、适用药品或机构是什么？","对医保准入、定价、医院准入、招采有何潜在影响？","哪些是事实、哪些只是分析假设？"],
+ "az_analysis_enabled":false,
+ "require_original_source_for_analysis":true,
+ "voice_target_minutes":3
+}
