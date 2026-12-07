@@ -1,0 +1,32 @@
+{
+  "updated_at": "2026-12-07T22:54+08:00",
+  "status": "候选政策线索（非已核实简报）",
+  "sources": [
+    {
+      "name": "国家医保局·政策法规",
+      "status": "ok",
+      "candidates": 0
+    },
+    {
+      "name": "国家医保局·通知公告",
+      "status": "ok",
+      "candidates": 0
+    },
+    {
+      "name": "国家卫健委·规范性文件",
+      "status": "failed",
+      "reason": "HTTP Error 412: Precondition Failed"
+    },
+    {
+      "name": "国家卫健委·医政政策",
+      "status": "failed",
+      "reason": "HTTP Error 412: Precondition Failed"
+    },
+    {
+      "name": "国家药监局",
+      "status": "failed",
+      "reason": "HTTP Error 412: Precondition Failed"
+    }
+  ],
+  "candidates": []
+}
