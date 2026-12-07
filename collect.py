@@ -1,61 +1,58 @@
-"""CHIP NHSA discovery experiment: RSS search plus official-URL checks.
-No article is marked verified unless its official URL is fetched and matched.
-"""
-import datetime,html,json,pathlib,re,urllib.parse,urllib.request,xml.etree.ElementTree as ET
+"""CHIP NHSA official-list monitor. Standard library only; no access-control bypass."""
+import datetime, html, json, pathlib, re, urllib.parse, urllib.request
 from html.parser import HTMLParser
 ROOT=pathlib.Path(__file__).resolve().parent
 TZ=datetime.timezone(datetime.timedelta(hours=8))
-HEADERS={'User-Agent':'Mozilla/5.0 (compatible; CHIPDaily/0.2)'}
-class Plain(HTMLParser):
- def __init__(self):super().__init__();self.parts=[];self.skip=0
+SOURCES=[('国家医保局·政策法规','https://www.nhsa.gov.cn/col/col104/index.html','104'),('国家医保局·通知公告','https://www.nhsa.gov.cn/col/col109/index.html','109')]
+HEADERS={'User-Agent':'CHIPDaily/1.0 (personal noncommercial policy monitoring)','Accept':'text/html,application/xhtml+xml'}
+class Anchors(HTMLParser):
+ def __init__(self):super().__init__();self.current=None;self.items=[]
  def handle_starttag(self,tag,attrs):
-  if tag in ('script','style'):self.skip+=1
+  if tag=='a':self.current={'href':dict(attrs).get('href',''),'parts':[]}
+ def handle_data(self,data):
+  if self.current is not None:self.current['parts'].append(data)
  def handle_endtag(self,tag):
-  if tag in ('script','style'):self.skip=max(0,self.skip-1)
- def handle_data(self,text):
-  if not self.skip:self.parts.append(text)
-def get(url):
- with urllib.request.urlopen(urllib.request.Request(url,headers=HEADERS),timeout=18) as r:
-  return r.read(1200000).decode(r.headers.get_content_charset() or 'utf-8',errors='replace')
+  if tag=='a' and self.current is not None:
+   title=re.sub(r'\s+',' ',html.unescape(''.join(self.current['parts']))).strip()
+   self.items.append((title,self.current['href']));self.current=None
+
+def fetch(url):
+ req=urllib.request.Request(url,headers=HEADERS)
+ with urllib.request.urlopen(req,timeout=16) as r:
+  data=r.read(1800000);charset=r.headers.get_content_charset() or 'utf-8'
+ return data.decode(charset,errors='replace')
+
 def official(url):
  p=urllib.parse.urlparse(url)
- return p.scheme=='https' and p.hostname in ('www.nhsa.gov.cn','nhsa.gov.cn') and p.path.startswith('/art/')
-def verify(title,url):
- raw=get(url);p=Plain();p.feed(raw);text=re.sub(r'\s+',' ',html.unescape(' '.join(p.parts)))
- tokens=[x for x in re.split(r'[《》、，：（）\s]+',title) if len(x)>=6]
- return bool(tokens and any(t in text for t in tokens))
+ return p.scheme=='https' and p.hostname in ('nhsa.gov.cn','www.nhsa.gov.cn') and re.fullmatch(r'/art/\d{4}/\d{1,2}/\d{1,2}/art_\d+_\d+\.html',p.path) is not None
+
 def main():
- sources=json.loads((ROOT/'config/sources.json').read_text(encoding='utf-8'))
- manual=json.loads((ROOT/'data/manual_links.json').read_text(encoding='utf-8'))
- found=[];statuses=[];seen=set()
- for source in sources:
-  if not source.get('enabled'):continue
-  errors=[];discovered=0;checked=0
-  # Search feed is a discovery aid, not an authoritative policy source.
-  query='site:nhsa.gov.cn/art/ '+source.get('query','国家医保局 医保 政策')
-  feed='https://www.bing.com/search?format=rss&q='+urllib.parse.quote(query)
+ dest=ROOT/'data';dest.mkdir(exist_ok=True)
+ oldpath=dest/'history.json'
+ try:old=json.loads(oldpath.read_text(encoding='utf-8')) if oldpath.exists() else []
+ except (ValueError,OSError):old=[]
+ history={x['url']:x for x in old if isinstance(x,dict) and x.get('url')}
+ status=[];fresh=[]
+ for name,url,category in SOURCES:
   try:
-   xml=get(feed);root=ET.fromstring(xml)
-   records=[{'title':(n.findtext('title') or '').strip(),'url':(n.findtext('link') or '').strip(),'published_date':None,'discovery':'search feed'} for n in root.findall('.//item')]
+   page=fetch(url);parser=Anchors();parser.feed(page);count=0
+   for title,href in parser.items:
+    link=urllib.parse.urljoin(url,href)
+    if not official(link) or len(title)<8:continue
+    # Category ID is the art_<category>_ segment; avoids mixing news with policy.
+    if not re.search(r'/art_'+category+r'_\d+\.html',link):continue
+    if link in history:continue
+    m=re.search(r'/art/(\d{4})/(\d{1,2})/(\d{1,2})/',link)
+    date=f'{int(m[1]):04d}-{int(m[2]):02d}-{int(m[3]):02d}' if m else None
+    record={'agency':'NHSA','source':name,'title':title,'url':link,'published_date':date,'first_seen':datetime.datetime.now(TZ).date().isoformat(),'verified':False,'verification_scope':'官网栏目链接发现，尚未核验正文','analysis':'待核实原文后解读','score':0,'discovery':'官方栏目列表'}
+    history[link]=record;fresh.append(record);count+=1
+   status.append({'name':name,'status':'ok','new':count,'links_found':sum(1 for t,h in parser.items if official(urllib.parse.urljoin(url,h))),'error':None})
   except Exception as e:
-   errors.append('搜索订阅不可用：'+str(e)[:130]);records=[]
-  # Existing known articles remain useful as a separately labelled baseline.
-  records.extend([dict(x,discovery='已知基准文章') for x in source.get('articles',[])])
-  for x in records[:30]:
-   title=x.get('title','').strip();url=x.get('url','').strip()
-   if not official(url) or url in seen or not title:continue
-   seen.add(url);discovered+=1
-   try:
-    if not verify(title,url):raise ValueError('正文未匹配到标题关键词')
-    checked+=1;status='official_page_checked'
-   except Exception as e:
-    status='unverified';errors.append('原文核验失败：'+str(e)[:110])
-   found.append({'agency':'NHSA','source':source['name'],'title':title,'url':url,'published_date':x.get('published_date'),'verified':status=='official_page_checked','verification_scope':'仅核验官网页面与标题关键词，未核实政策全部条款' if status=='official_page_checked' else '未核验','discovery':x['discovery'],'analysis':'待阅读全文后解读','score':0})
-  statuses.append({'name':source['name'],'status':'ok' if checked else 'partial' if discovered else 'failed','candidates':discovered,'official_checked':checked,'errors':errors[:5]})
- for x in manual:
-  if all(x.get(k) for k in ('title','url','agency')) and x['url'] not in seen:
-   found.append({'agency':x['agency'],'source':'人工提交','title':x['title'],'url':x['url'],'published_date':x.get('published_date'),'verified':False,'verification_scope':'未核验','discovery':'人工','analysis':'待核实','score':0})
- out={'updated_at':datetime.datetime.now(TZ).isoformat(timespec='minutes'),'status':'NHSA自动发现实验版：搜索订阅发现 + 官网原文核验；非完整政策监测','sources':statuses,'candidates':found[:60]}
- (ROOT/'data/latest.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
- print('Candidates:',len(found),'Source status:',statuses)
+   status.append({'name':name,'status':'failed','new':0,'error':str(e)[:200]})
+ # Preserve history on failure. Never convert failure into 'no new policy'.
+ records=sorted(history.values(),key=lambda x:(x.get('published_date') or '',x.get('first_seen') or ''),reverse=True)[:400]
+ oldpath.write_text(json.dumps(records,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+ result={'updated_at':datetime.datetime.now(TZ).isoformat(timespec='minutes'),'status':'NHSA官方栏目自动发现；仅发现链接，正文尚待核实','sources':status,'new_count':len(fresh),'new_items':fresh,'candidates':records[:60]}
+ (dest/'latest.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+ print('New',len(fresh),'source status',status)
 if __name__=='__main__':main()
