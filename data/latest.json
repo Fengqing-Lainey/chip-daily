@@ -1,12 +1,13 @@
 {
-  "updated_at": "2026-12-08T00:08+08:00",
+  "updated_at": "2026-12-08T08:12+08:00",
   "status": "NHSA官方栏目自动发现；仅发现链接，正文尚待核实",
   "sources": [
     {
       "name": "国家医保局·政策法规",
-      "status": "failed",
+      "status": "ok",
       "new": 0,
-      "error": "<urlopen error timed out>"
+      "links_found": 0,
+      "error": null
     },
     {
       "name": "国家医保局·通知公告",
